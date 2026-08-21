@@ -49,7 +49,8 @@
   "summary": null,
   "error": null,
   "createdAt": "2026-08-21T10:00:00.000Z",
-  "updatedAt": "2026-08-21T10:00:00.000Z"
+  "updatedAt": "2026-08-21T10:00:00.000Z",
+  "expiresAt": "2026-08-22T10:00:00.000Z"
 }
 ```
 
@@ -72,6 +73,37 @@
 Aleph `.dat` — `application/octet-stream`.
 Возвращает `409`, пока job не `completed`.
 
+### `DELETE /jobs/:jobId`
+
+Явно удаляет завершённое или упавшее задание, его входной объект и результат
+из MinIO. Успешный ответ не содержит тела и имеет статус `204`.
+
+- `400` — `jobId` не является UUID;
+- `404` — задание не найдено;
+- `409` — задание находится в `queued` или `processing`;
+- `500` — MinIO или PostgreSQL не удалось выполнить удаление.
+
+Активные задания намеренно не удаляются: endpoint не является механизмом
+отмены worker-задачи.
+
+### `POST /maintenance/cleanup`
+
+Вне расписания запускает проход сборщика мусора. Тело запроса не требуется.
+Ответ показывает результат прохода:
+
+```json
+{
+  "scanned": 12,
+  "deleted": 11,
+  "failed": 1
+}
+```
+
+`scanned` — число найденных просроченных заданий, `deleted` — полностью
+удалённых, `failed` — оставленных для следующей попытки из-за ошибки. Если
+проход уже выполняется в этом процессе API, повторный вызов ожидает тот же
+проход и возвращает его результат.
+
 ## Жизненный цикл job
 
 ```mermaid
@@ -82,14 +114,32 @@ stateDiagram-v2
     processing --> queued: ошибка, остались попытки
     processing --> failed: попытки исчерпаны
     queued --> failed: publish первой попытки не удался
+    completed --> [*]: DELETE или TTL cleanup
+    failed --> [*]: DELETE или TTL cleanup
 ```
 
 Статусы определены в
 [`job.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job.ts).
-PostgreSQL хранит идентификатор, статус, `direction`, `input_format`, метаданные входа, ключи
-MinIO, JSONB-summary, последнюю ошибку и timestamps. Старые строки получают
-`direction=iso-to-json` и `input_format=aleph-sequential` при идемпотентной
-инициализации схемы.
+PostgreSQL хранит идентификатор, статус, `direction`, `input_format`, метаданные
+входа, ключи MinIO, JSONB-summary, последнюю ошибку и timestamps, включая
+`expires_at`. Новая запись получает `expires_at = created_at + 24 hours`.
+Старые строки получают `direction=iso-to-json`,
+`input_format=aleph-sequential` и срок хранения сутки от `created_at` при
+идемпотентной инициализации схемы.
+
+## Срок хранения и сборка мусора
+
+Сборщик реализован в
+[`job-garbage-collector.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-garbage-collector.ts).
+API запускает проход при старте, а затем каждые 12 часов. Поэтому
+`expires_at` задаёт момент, после которого job разрешено удалить, а фактическое
+удаление по расписанию может произойти в течение следующих 12 часов.
+
+Автоматически выбираются только `completed` и `failed`. Для каждого задания
+сначала удаляется `input_object_key`, затем `output_object_key`, если он есть,
+и только после этого строка PostgreSQL. Если MinIO вернул ошибку, строка
+остаётся в БД и следующий проход повторяет попытку. `GET`-методы состояние не
+меняют.
 
 ## Статистика результата
 

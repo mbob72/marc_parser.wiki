@@ -11,6 +11,11 @@
 Каждый файл защищает `main()` проверкой `import.meta.url`, поэтому импорт в
 тестах не запускает процесс автоматически.
 
+[`src/job-garbage-collector.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-garbage-collector.ts)
+содержит единый сценарий удаления задания: явный `DELETE` и плановый cleanup
+используют одну реализацию. Она удаляет объекты MinIO до строки PostgreSQL и
+не обрабатывает активные задания.
+
 ## Потоковое ядро
 
 ### `marc-file-converter.ts`

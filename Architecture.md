@@ -31,7 +31,7 @@ flowchart LR
 | Прикладная оркестрация | Сборка конвейеров, временный и итоговый файл | [`marc-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-file-converter.ts), [`marc-json-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-file-converter.ts) |
 | MARC-домен | Framing, parsing, модель и validation rules для ISO/Aleph | [`marc-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record-splitter.ts), [`aleph-sequential-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/aleph-sequential-record-splitter.ts), [`marc-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-parser.ts), [`aleph-sequential-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/aleph-sequential-parser.ts), [`marc-record.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record.ts), [`marc-validator.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-validator.ts) |
 | Представление | NDJSON/ISO/Aleph-форма, деградация повреждённых данных, статистика и логи | [`marc-json-transform.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-transform.ts), [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts), [`marc-iso-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-iso-serializer.ts), [`marc-aleph-sequential-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-aleph-sequential-serializer.ts), [`marc-processing-logger.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-processing-logger.ts) |
-| Инфраструктура | PostgreSQL, RabbitMQ, MinIO, env-конфигурация | [`job-database.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-database.ts), [`job-queue.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-queue.ts), [`object-store.ts`](https://github.com/mbob72/marc_parser/blob/main/src/object-store.ts), [`service-config.ts`](https://github.com/mbob72/marc_parser/blob/main/src/service-config.ts) |
+| Инфраструктура | PostgreSQL, RabbitMQ, MinIO, TTL cleanup, env-конфигурация | [`job-database.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-database.ts), [`job-queue.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-queue.ts), [`object-store.ts`](https://github.com/mbob72/marc_parser/blob/main/src/object-store.ts), [`job-garbage-collector.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-garbage-collector.ts), [`service-config.ts`](https://github.com/mbob72/marc_parser/blob/main/src/service-config.ts) |
 
 Зависимости направлены от точек входа к ядру и инфраструктурным адаптерам.
 Потоковое ядро не знает о Fastify, RabbitMQ, PostgreSQL или MinIO.
@@ -102,9 +102,9 @@ flowchart LR
 
 | Компонент | Данные | Гарантия в текущем коде |
 | --- | --- | --- |
-| PostgreSQL | Статус, метаданные, статистика, ошибка | Job по UUID; таблица создаётся идемпотентно |
+| PostgreSQL | Статус, метаданные, статистика, ошибка, `expires_at` | Job по UUID; таблица создаётся идемпотентно; TTL 24 часа |
 | RabbitMQ | `{ jobId, attempt }` | Durable queue, persistent messages, publisher confirms, manual ack |
-| MinIO | `inputs/<jobId>`, результаты `.iso.json`, `.aleph.json`, `.mrc` или `.dat` | Bucket создаётся при старте, объекты передаются потоками |
+| MinIO | `inputs/<jobId>`, результаты `.iso.json`, `.aleph.json`, `.mrc` или `.dat` | Bucket создаётся при старте, объекты передаются потоками и удаляются сборщиком |
 | Локальная ФС | Временные вход и результат worker | Уникальный каталог в temp, удаление в `finally` |
 
 Основная и dead-letter queue имеют имена `<RABBITMQ_QUEUE>` и
@@ -119,4 +119,6 @@ dead-letter exchange.
   пути файлов.
 - Схема БД встроена в `initialize`; для production-эволюции нужны миграции.
 - Статусы обновляются без compare-and-set и распределённой блокировки job.
-- Cleanup объектов и записей по TTL отсутствует и остаётся задачей эксплуатации.
+- TTL фиксирован на 24 часа и пока не настраивается через environment.
+- Защита от параллельных проходов действует внутри одного API-процесса;
+  распределённой блокировки между несколькими экземплярами API нет.

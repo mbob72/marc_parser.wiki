@@ -56,13 +56,46 @@ RabbitMQ распределяет deliveries между consumers. При выб
 учитывать CPU и temp disk: каждое активное задание хранит локальные копии входа
 и выхода.
 
+## Очистка PostgreSQL и MinIO
+
+Каждое задание получает `expires_at` через 24 часа после создания. API
+выполняет сборку мусора при старте и далее с интервалом 12 часов. Сборщик
+обрабатывает только задания со статусом `completed` или `failed`, удаляет их
+вход и результат из MinIO, затем удаляет строку из PostgreSQL.
+
+Запустить дополнительный проход вручную:
+
+```bash
+curl -fsS -X POST http://localhost:3000/maintenance/cleanup | jq
+```
+
+Пример ответа:
+
+```json
+{ "scanned": 3, "deleted": 3, "failed": 0 }
+```
+
+Если `failed` больше нуля, строки этих заданий сохранены и будут повторно
+обработаны следующим проходом. Нужно проверить доступность MinIO и логи API.
+
+Удалить отдельное завершённое или упавшее задание до истечения суток:
+
+```bash
+curl -i -X DELETE "http://localhost:3000/jobs/$job_id"
+```
+
+Для `queued` и `processing` возвращается `409`: этот метод не отменяет
+активную обработку. Поскольку API пока не содержит аутентификацию, оба
+изменяющих состояние endpoint должны оставаться внутри доверенного периметра.
+
 ## Диагностика
 
 1. `GET /health` проверяет API и PostgreSQL.
 2. `GET /jobs/<id>` показывает статус и последнюю ошибку.
 3. RabbitMQ показывает ready, unacknowledged и dead-letter messages.
 4. MinIO подтверждает наличие `inputs/...` и `outputs/...`.
-5. `docker compose logs api worker` показывает process errors.
+5. `POST /maintenance/cleanup` проверяет ручной проход и его счётчики.
+6. `docker compose logs api worker` показывает process errors.
 
 ```bash
 docker compose logs --tail=100 api worker
@@ -81,15 +114,16 @@ docker compose exec -T postgres \
 | Job снова `queued` с error | Worker logs | Промежуточная попытка завершилась ошибкой |
 | Job `failed` | `error`, dead-letter queue | Исчерпаны попытки или не опубликована первая |
 | Result отвечает `409` | Job status | Job ещё не `completed` |
+| Cleanup вернул `failed > 0` | API logs, MinIO health | Не удалось удалить один или несколько объектов |
 
 ## Production checklist
 
 - credentials передаются через secrets, не из Compose defaults;
 - API стоит за TLS и аутентификацией;
 - PostgreSQL, MinIO и RabbitMQ Management не опубликованы в интернет;
-- настроены network policies, backup и retention;
+- настроены network policies и backup; контролируется фиксированный retention jobs в 24 часа;
 - мониторятся queue depth, failed jobs, latency, temp disk и bucket size;
-- определены TTL для входов, результатов и jobs;
+- мониторятся плановые проходы cleanup и размер bucket;
 - retries получают backoff, poison messages — отдельную процедуру;
 - схема БД управляется версионируемыми миграциями;
 - graceful shutdown проверен под нагрузкой.
