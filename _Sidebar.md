@@ -3,6 +3,7 @@
 - [Главная](Home)
 - [Архитектура](Architecture)
 - [Алгоритм MARC РГБ](RSL-conversion)
+- [TypeScript-контракт](TypeScript-transform-contract)
 - [143 ошибки валидации](Validation-errors-real-exports)
 - [Потоки данных](Data-flow)
 - [Карта кода](Codebase)
