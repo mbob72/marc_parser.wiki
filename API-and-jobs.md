@@ -24,6 +24,13 @@
 | `file` | Да, ровно одно | ISO 2709, Aleph sequential или маркированный NDJSON |
 | `encoding` | Нет | Кодировка MARC-данных, по умолчанию `utf-8` |
 | `direction` | Нет | `iso-to-json` (по умолчанию) или `json-to-iso` |
+| `format` | Нет | Контейнер прямого входа: `aleph-sequential` (по умолчанию) или `iso2709` |
+
+Сервис намеренно использует актуальный формат выгрузок РГБ Aleph sequential
+как default. Для прямой конвертации ISO 2709 клиент обязан передать
+`format=iso2709`. В обратном направлении контейнер по-прежнему задаётся
+маркером `.iso.json` или `.aleph.json` в имени файла, а поле `format`
+игнорируется.
 
 Ограничения: один файл, до 10 полей, до 11 частей, размер до
 `MAX_UPLOAD_BYTES`.
@@ -34,9 +41,10 @@
 {
   "jobId": "59d9dbe3-9179-47a3-ac79-66e46458b8f8",
   "status": "queued",
-  "filename": "records.mrc",
+  "filename": "rsl06_z00.dat",
   "encoding": "utf-8",
   "direction": "iso-to-json",
+  "format": "aleph-sequential",
   "inputBytes": 12345,
   "summary": null,
   "error": null,
@@ -78,9 +86,10 @@ stateDiagram-v2
 
 Статусы определены в
 [`job.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job.ts).
-PostgreSQL хранит идентификатор, статус, `direction`, метаданные входа, ключи
+PostgreSQL хранит идентификатор, статус, `direction`, `input_format`, метаданные входа, ключи
 MinIO, JSONB-summary, последнюю ошибку и timestamps. Старые строки получают
-`direction=iso-to-json` при идемпотентной инициализации схемы.
+`direction=iso-to-json` и `input_format=aleph-sequential` при идемпотентной
+инициализации схемы.
 
 ## Статистика результата
 
@@ -126,8 +135,12 @@ confirm, consumer использует manual ack.
 ## Примеры направлений
 
 ```bash
-# ISO 2709 или Aleph sequential → маркированный NDJSON
-curl -F file=@records.mrc -F encoding=utf-8 \
+# Aleph sequential → маркированный NDJSON (default сервиса)
+curl -F file=@rsl06_z00.dat -F encoding=utf-8 \
+  -F direction=iso-to-json http://localhost:3000/jobs
+
+# ISO 2709 → маркированный NDJSON
+curl -F file=@records.mrc -F encoding=utf-8 -F format=iso2709 \
   -F direction=iso-to-json http://localhost:3000/jobs
 
 # .iso.json → ISO 2709 (.aleph.json аналогично вернёт .dat)

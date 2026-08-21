@@ -118,7 +118,7 @@ sequenceDiagram
     MQ->>Worker: delivery
     Worker->>DB: status=processing
     Worker->>MinIO: get input
-    Worker->>Worker: выбрать converter по job.direction
+    Worker->>Worker: выбрать converter по direction и input_format
     Worker->>MinIO: put .iso.json/.aleph.json/.mrc/.dat
     Worker->>DB: status=completed + summary
     Worker->>MQ: ack
