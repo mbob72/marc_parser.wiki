@@ -10,14 +10,14 @@ sequenceDiagram
     participant Splitter
     participant Transform as MarcJsonTransform
     participant FS as Файловая система
-    User->>CLI: input, output, encoding, --log
+    User->>CLI: input, output, encoding, --to-json
     CLI->>Converter: ConvertMarcFileOptions
     Converter->>FS: открыть input и уникальный temp output
     loop Для каждой полной MARC-записи
         Converter->>Splitter: входной чанк
         Splitter->>Transform: Buffer одной записи
         Transform->>Transform: parse → validate → serialize
-        Transform->>FS: часть JSON
+        Transform->>FS: одна строка NDJSON
     end
     Converter->>FS: rename temp → result.json / pErrors_result.json
     Converter-->>CLI: статистика и итоговый путь
@@ -49,14 +49,37 @@ CLI разбирает аргументы в [`cli.ts`](https://github.com/mbob7
 2. `MarcRecordValidator` собирает все известные нарушения;
 3. `MarcJsonSerializer` декодирует значения и заменяет повреждённые части на
    `"<unrecognized>"`;
-4. transform обновляет статистику и дописывает JSON без накопления массива в
+4. transform обновляет статистику и дописывает строку NDJSON без накопления массива в
    памяти.
 
-| Количество записей | Корневая JSON-форма |
-| --- | --- |
-| 0 | `[]` |
-| 1 | объект записи |
-| 2 и более | массив объектов |
+Одна запись всегда занимает одну компактную строку. Внешний JSON-массив и
+запятые между записями не создаются; пустой вход даёт пустой файл.
+
+## Обратная локальная конвертация
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant CLI
+    participant Converter as convertMarcJsonFile
+    participant Transform as MarcJsonToIsoTransform
+    participant Serializer as MarcIsoSerializer
+    participant FS as Файловая система
+    User->>CLI: input.ndjson, output.mrc, encoding, --to-iso
+    CLI->>Converter: ConvertMarcJsonFileOptions
+    loop Для каждой непустой строки
+        Converter->>Transform: UTF-8 NDJSON chunk
+        Transform->>Transform: JSON.parse + проверка модели
+        Transform->>Serializer: MARC-JSON record
+        Serializer->>Serializer: FMT + поля + Directory + Leader
+        Serializer->>FS: ISO 2709 record
+    end
+    Converter->>FS: rename temp → result.mrc
+```
+
+Ошибка JSON или модели содержит номер строки и отменяет публикацию всего
+результата. Leader/00–04, Leader/12–16 и Leader/20–23 рассчитываются заново.
+Подробнее: [Алгоритм MARC РГБ](RSL-conversion).
 
 ## Классы ошибок
 
@@ -81,15 +104,15 @@ sequenceDiagram
     participant Worker
     Client->>API: POST /jobs (multipart)
     API->>API: temp file + подсчёт байтов
-    API->>MinIO: put inputs/<jobId>.mrc
+    API->>MinIO: put inputs/<jobId>
     API->>DB: INSERT status=queued
     API->>MQ: publish {jobId, attempt: 1}
     API-->>Client: 202 + jobId
     MQ->>Worker: delivery
     Worker->>DB: status=processing
     Worker->>MinIO: get input
-    Worker->>Worker: convertMarcFile
-    Worker->>MinIO: put outputs/<jobId>.json
+    Worker->>Worker: выбрать converter по job.direction
+    Worker->>MinIO: put outputs/<jobId>.json или .mrc
     Worker->>DB: status=completed + summary
     Worker->>MQ: ack
     Client->>API: GET /jobs/<jobId>
@@ -97,7 +120,7 @@ sequenceDiagram
     API-->>Client: status + summary/resultUrl
     Client->>API: GET /jobs/<jobId>/result
     API->>MinIO: get output
-    API-->>Client: JSON stream
+    API-->>Client: NDJSON или ISO stream
 ```
 
 При ошибке worker переводит job обратно в `queued`, публикует сообщение с

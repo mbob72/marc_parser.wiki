@@ -20,6 +20,7 @@ npm run check
 | `npm run build` | TypeScript → ESM в `dist` |
 | `npm test` | Все тесты |
 | `npm run dev -- input.mrc output.json utf-8 --log` | CLI из TypeScript |
+| `npm run dev -- input.ndjson output.mrc utf-8 --to-iso` | Обратная конвертация из TypeScript |
 | `npm start -- input.mrc output.json utf-8` | Скомпилированный CLI |
 | `npm run build:binary` | Standalone binary в `release/` |
 | `npm run smoke:binary` | Проверка binary |
@@ -32,8 +33,8 @@ npm run check
 | Framing | `marc-record-splitter.test.ts` | Чанки и оборванный хвост |
 | Parser | `marc-parser.test.ts` | Leader, Directory, fields, границы |
 | Validation | `marc-validator.test.ts` | Корректная запись и правила |
-| JSON | `marc-json-serializer.test.ts`, `marc-json-transform.test.ts` | Кодировки, деградация, потоковая форма |
-| Файлы | `marc-file-converter.test.ts` | Имена, temp/rename, сохранение старого итога |
+| JSON/ISO | `marc-json-serializer.test.ts`, `marc-json-transform.test.ts`, `marc-iso-serializer.test.ts` | `FMT`, кодировки, Leader/Directory, деградация, NDJSON |
+| Файлы | `marc-file-converter.test.ts`, `marc-json-file-converter.test.ts` | Оба направления, имена, temp/rename, сохранение старого итога |
 | Async | `api.test.ts`, `worker.test.ts` | HTTP upload и worker path на doubles |
 | Config/logs | `service-config.test.ts`, `marc-processing-logger.test.ts` | Env parsing и вывод |
 
@@ -47,6 +48,7 @@ API-тесты используют `Fastify.inject` без порта. Worker �
 - Validation rule — validator test плюс serializer/transform test.
 - Atomic output и имя файла — converter test.
 - HTTP-контракт — API test через `app.inject`.
+- JSON → ISO — serializer test плюс круговой converter test.
 - Retry или порядок подтверждений — worker test с журналом вызовов.
 
 Для unit tests предпочтительны маленькие programmatic MARC fixtures. Большие

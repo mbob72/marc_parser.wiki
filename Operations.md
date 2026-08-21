@@ -70,7 +70,7 @@ docker compose exec -T rabbitmq \
   rabbitmqctl list_queues name messages_ready messages_unacknowledged
 docker compose exec -T postgres \
   psql -U marc -d marc_parser -c \
-  "SELECT id, status, error, updated_at FROM conversion_jobs ORDER BY updated_at DESC LIMIT 20;"
+  "SELECT id, status, direction, error, updated_at FROM conversion_jobs ORDER BY updated_at DESC LIMIT 20;"
 ```
 
 | Симптом | Где смотреть | Типичная причина |

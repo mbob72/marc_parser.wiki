@@ -22,6 +22,12 @@
 Новый способ запуска конвертации должен вызывать этот API, а не копировать
 сборку pipeline.
 
+### `marc-json-file-converter.ts`
+
+Публичный API обратного направления — `convertMarcJsonFile(options)`. Он читает
+UTF-8 NDJSON, запускает `MarcJsonToIsoTransform`, атомарно публикует `.mrc` или
+`.iso` и сохраняет существующий результат при ошибке.
+
 ### `marc-record-splitter.ts` и `marc-parser-validator.ts`
 
 Splitter отвечает за границы записей между произвольными чанками. Проверка
@@ -31,9 +37,15 @@ Splitter отвечает за границы записей между прои
 
 ### `marc-json-transform.ts`
 
-Координатор обработки записи и построения корневого JSON. Parser, validator,
-serializer и logger передаются через небольшие интерфейсы — это основной seam
-для тестирования.
+Координатор обработки записи и построения NDJSON. Parser, validator, serializer
+и logger передаются через небольшие интерфейсы — это основной seam для
+тестирования. Один входной record даёт одну компактную JSON-строку.
+
+### `marc-json-to-iso-transform.ts` и `marc-iso-serializer.ts`
+
+Transform разделяет NDJSON по строкам и добавляет номер строки к ошибке.
+Serializer проверяет модель, кодирует значения, восстанавливает `FMT`, строит
+Directory и пересчитывает Leader.
 
 ## MARC-домен
 
@@ -42,7 +54,8 @@ serializer и logger передаются через небольшие инте
 | [`marc-record.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record.ts) | Типы Leader, Directory, fields и subfields |
 | [`marc-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-parser.ts) | ISO 2709: Leader → Directory → raw fields → typed fields |
 | [`marc-validator.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-validator.ts) | Коды правил и сбор нарушений записи |
-| [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts) | JSON-модель, декодирование, `format`, деградация повреждённых частей |
+| [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts) | JSON-модель, декодирование, извлечение `format` из `FMT`, деградация повреждённых частей |
+| [`marc-iso-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-iso-serializer.ts) | MARC-JSON → байтовая запись ISO 2709 |
 
 ### Граница parser/validator
 
@@ -71,7 +84,8 @@ interface MarcJsonRecord {
 }
 ```
 
-[Правила вычисления `format`](https://github.com/mbob72/marc_parser/blob/main/docs/%D0%92%D1%8B%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%BE%D0%BB%D1%8F%20format.md).
+`format` берётся из служебного поля Aleph `FMT` и не вычисляется из Leader.
+Подробности: [Алгоритм MARC РГБ](RSL-conversion).
 
 ## Асинхронный сервис
 

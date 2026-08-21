@@ -2,6 +2,7 @@
 
 - [Главная](Home)
 - [Архитектура](Architecture)
+- [Алгоритм MARC РГБ](RSL-conversion)
 - [Потоки данных](Data-flow)
 - [Карта кода](Codebase)
 - [API и задания](API-and-jobs)

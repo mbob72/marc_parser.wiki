@@ -21,8 +21,9 @@
 
 | Поле | Обязательность | Значение |
 | --- | --- | --- |
-| `file` | Да, ровно одно | MARC-файл |
-| `encoding` | Нет | Кодировка `TextDecoder`, по умолчанию `utf-8` |
+| `file` | Да, ровно одно | ISO 2709 или NDJSON-файл |
+| `encoding` | Нет | Кодировка MARC-данных, по умолчанию `utf-8` |
+| `direction` | Нет | `iso-to-json` (по умолчанию) или `json-to-iso` |
 
 Ограничения: один файл, до 10 полей, до 11 частей, размер до
 `MAX_UPLOAD_BYTES`.
@@ -35,6 +36,7 @@
   "status": "queued",
   "filename": "records.mrc",
   "encoding": "utf-8",
+  "direction": "iso-to-json",
   "inputBytes": 12345,
   "summary": null,
   "error": null,
@@ -56,8 +58,10 @@
 
 ### `GET /jobs/:jobId/result`
 
-Потоково отдаёт результат из MinIO с JSON content type и безопасным именем в
-`Content-Disposition`. Возвращает `409`, пока job не `completed`.
+Потоково отдаёт результат из MinIO с безопасным именем в
+`Content-Disposition`. Для NDJSON используется
+`application/x-ndjson; charset=utf-8`, для ISO — `application/marc`.
+Возвращает `409`, пока job не `completed`.
 
 ## Жизненный цикл job
 
@@ -65,7 +69,7 @@
 stateDiagram-v2
     [*] --> queued: POST /jobs
     queued --> processing: worker получил сообщение
-    processing --> completed: JSON и summary сохранены
+    processing --> completed: результат и summary сохранены
     processing --> queued: ошибка, остались попытки
     processing --> failed: попытки исчерпаны
     queued --> failed: publish первой попытки не удался
@@ -73,8 +77,9 @@ stateDiagram-v2
 
 Статусы определены в
 [`job.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job.ts).
-PostgreSQL хранит идентификатор, статус, метаданные входа, ключи MinIO,
-JSONB-summary, последнюю ошибку и timestamps.
+PostgreSQL хранит идентификатор, статус, `direction`, метаданные входа, ключи
+MinIO, JSONB-summary, последнюю ошибку и timestamps. Старые строки получают
+`direction=iso-to-json` при идемпотентной инициализации схемы.
 
 ## Статистика результата
 
@@ -107,8 +112,24 @@ confirm, consumer использует manual ack.
 
 | Key | Содержимое |
 | --- | --- |
-| `inputs/<jobId>.mrc` | Исходная загрузка |
-| `outputs/<jobId>.json` | Готовый результат |
+| `inputs/<jobId>` | Исходная загрузка обоих направлений |
+| `outputs/<jobId>.json` | Результат ISO → NDJSON |
+| `outputs/<jobId>.mrc` | Результат NDJSON → ISO |
 
 Имя скачиваемого файла строится из basename исходного имени, расширение
-заменяется на `.json`, а CR, LF и кавычки — на `_`.
+заменяется на `.json` или `.mrc`, а CR, LF и кавычки — на `_`.
+
+## Примеры направлений
+
+```bash
+# ISO 2709 → NDJSON
+curl -F file=@records.mrc -F encoding=utf-8 \
+  -F direction=iso-to-json http://localhost:3000/jobs
+
+# NDJSON → ISO 2709
+curl -F file=@records.ndjson -F encoding=utf-8 \
+  -F direction=json-to-iso http://localhost:3000/jobs
+```
+
+Точный байтовый алгоритм и источник `format` описаны на странице
+[Алгоритм MARC РГБ](RSL-conversion).

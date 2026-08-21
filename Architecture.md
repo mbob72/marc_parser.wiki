@@ -14,7 +14,8 @@ flowchart LR
     Worker --> PG
     Worker --> S3
     Worker --> Core
-    Core --> JSON[JSON]
+    Core --> NDJSON[NDJSON]
+    Core --> ISO[ISO 2709]
 ```
 
 Репозиторий содержит одно доменное ядро и два адаптера запуска. CLI передаёт
@@ -26,9 +27,9 @@ flowchart LR
 | Слой | Ответственность | Основные модули |
 | --- | --- | --- |
 | Точки входа | Аргументы CLI, HTTP, жизненный цикл worker | [`cli.ts`](https://github.com/mbob72/marc_parser/blob/main/src/cli.ts), [`api.ts`](https://github.com/mbob72/marc_parser/blob/main/src/api.ts), [`worker.ts`](https://github.com/mbob72/marc_parser/blob/main/src/worker.ts) |
-| Прикладная оркестрация | Сборка конвейера, временный и итоговый файл | [`marc-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-file-converter.ts) |
+| Прикладная оркестрация | Сборка конвейеров, временный и итоговый файл | [`marc-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-file-converter.ts), [`marc-json-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-file-converter.ts) |
 | MARC-домен | Framing, parsing, модель и validation rules | [`marc-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record-splitter.ts), [`marc-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-parser.ts), [`marc-record.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record.ts), [`marc-validator.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-validator.ts) |
-| Представление | JSON-форма, деградация повреждённых данных, статистика и логи | [`marc-json-transform.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-transform.ts), [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts), [`marc-processing-logger.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-processing-logger.ts) |
+| Представление | NDJSON/ISO-форма, деградация повреждённых данных, статистика и логи | [`marc-json-transform.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-transform.ts), [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts), [`marc-iso-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-iso-serializer.ts), [`marc-processing-logger.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-processing-logger.ts) |
 | Инфраструктура | PostgreSQL, RabbitMQ, MinIO, env-конфигурация | [`job-database.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-database.ts), [`job-queue.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-queue.ts), [`object-store.ts`](https://github.com/mbob72/marc_parser/blob/main/src/object-store.ts), [`service-config.ts`](https://github.com/mbob72/marc_parser/blob/main/src/service-config.ts) |
 
 Зависимости направлены от точек входа к ядру и инфраструктурным адаптерам.
@@ -61,6 +62,21 @@ flowchart LR
 — composition root конвейера. Он создаёт реализации зависимостей и соединяет
 Node.js streams через `pipeline`.
 
+Обратный composition root —
+[`convertMarcJsonFile`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-file-converter.ts):
+
+```mermaid
+flowchart LR
+    A[ReadStream UTF-8 NDJSON]
+    B[MarcJsonToIsoTransform]
+    C[JSON.parse и проверка]
+    D[MarcIsoSerializer]
+    E[FMT + fields + Directory + Leader]
+    F[WriteStream temp]
+    G[Атомарный rename]
+    A --> B --> C --> D --> E --> F --> G
+```
+
 ### Гарантии конвейера
 
 - Backpressure обеспечивается стандартными Node.js streams.
@@ -87,7 +103,7 @@ Node.js streams через `pipeline`.
 | --- | --- | --- |
 | PostgreSQL | Статус, метаданные, статистика, ошибка | Job по UUID; таблица создаётся идемпотентно |
 | RabbitMQ | `{ jobId, attempt }` | Durable queue, persistent messages, publisher confirms, manual ack |
-| MinIO | `inputs/<jobId>.mrc`, `outputs/<jobId>.json` | Bucket создаётся при старте, объекты передаются потоками |
+| MinIO | `inputs/<jobId>`, `outputs/<jobId>.json` или `.mrc` | Bucket создаётся при старте, объекты передаются потоками |
 | Локальная ФС | Временные вход и результат worker | Уникальный каталог в temp, удаление в `finally` |
 
 Основная и dead-letter queue имеют имена `<RABBITMQ_QUEUE>` и
