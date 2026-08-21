@@ -16,6 +16,7 @@ flowchart LR
     Worker --> Core
     Core --> NDJSON[NDJSON]
     Core --> ISO[ISO 2709]
+    Core --> ALEPH[Aleph sequential]
 ```
 
 Репозиторий содержит одно доменное ядро и два адаптера запуска. CLI передаёт
@@ -28,8 +29,8 @@ flowchart LR
 | --- | --- | --- |
 | Точки входа | Аргументы CLI, HTTP, жизненный цикл worker | [`cli.ts`](https://github.com/mbob72/marc_parser/blob/main/src/cli.ts), [`api.ts`](https://github.com/mbob72/marc_parser/blob/main/src/api.ts), [`worker.ts`](https://github.com/mbob72/marc_parser/blob/main/src/worker.ts) |
 | Прикладная оркестрация | Сборка конвейеров, временный и итоговый файл | [`marc-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-file-converter.ts), [`marc-json-file-converter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-file-converter.ts) |
-| MARC-домен | Framing, parsing, модель и validation rules | [`marc-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record-splitter.ts), [`marc-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-parser.ts), [`marc-record.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record.ts), [`marc-validator.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-validator.ts) |
-| Представление | NDJSON/ISO-форма, деградация повреждённых данных, статистика и логи | [`marc-json-transform.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-transform.ts), [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts), [`marc-iso-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-iso-serializer.ts), [`marc-processing-logger.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-processing-logger.ts) |
+| MARC-домен | Framing, parsing, модель и validation rules для ISO/Aleph | [`marc-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record-splitter.ts), [`aleph-sequential-record-splitter.ts`](https://github.com/mbob72/marc_parser/blob/main/src/aleph-sequential-record-splitter.ts), [`marc-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-parser.ts), [`aleph-sequential-parser.ts`](https://github.com/mbob72/marc_parser/blob/main/src/aleph-sequential-parser.ts), [`marc-record.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-record.ts), [`marc-validator.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-validator.ts) |
+| Представление | NDJSON/ISO/Aleph-форма, деградация повреждённых данных, статистика и логи | [`marc-json-transform.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-transform.ts), [`marc-json-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-json-serializer.ts), [`marc-iso-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-iso-serializer.ts), [`marc-aleph-sequential-serializer.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-aleph-sequential-serializer.ts), [`marc-processing-logger.ts`](https://github.com/mbob72/marc_parser/blob/main/src/marc-processing-logger.ts) |
 | Инфраструктура | PostgreSQL, RabbitMQ, MinIO, env-конфигурация | [`job-database.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-database.ts), [`job-queue.ts`](https://github.com/mbob72/marc_parser/blob/main/src/job-queue.ts), [`object-store.ts`](https://github.com/mbob72/marc_parser/blob/main/src/object-store.ts), [`service-config.ts`](https://github.com/mbob72/marc_parser/blob/main/src/service-config.ts) |
 
 Зависимости направлены от точек входа к ядру и инфраструктурным адаптерам.
@@ -67,11 +68,11 @@ Node.js streams через `pipeline`.
 
 ```mermaid
 flowchart LR
-    A[ReadStream UTF-8 NDJSON]
+    A[ReadStream UTF-8<br/>.iso.json / .aleph.json]
     B[MarcJsonToIsoTransform]
     C[JSON.parse и проверка]
-    D[MarcIsoSerializer]
-    E[FMT + fields + Directory + Leader]
+    D[ISO или Aleph serializer]
+    E[Выбор по маркеру имени]
     F[WriteStream temp]
     G[Атомарный rename]
     A --> B --> C --> D --> E --> F --> G
@@ -103,7 +104,7 @@ flowchart LR
 | --- | --- | --- |
 | PostgreSQL | Статус, метаданные, статистика, ошибка | Job по UUID; таблица создаётся идемпотентно |
 | RabbitMQ | `{ jobId, attempt }` | Durable queue, persistent messages, publisher confirms, manual ack |
-| MinIO | `inputs/<jobId>`, `outputs/<jobId>.json` или `.mrc` | Bucket создаётся при старте, объекты передаются потоками |
+| MinIO | `inputs/<jobId>`, результаты `.iso.json`, `.aleph.json`, `.mrc` или `.dat` | Bucket создаётся при старте, объекты передаются потоками |
 | Локальная ФС | Временные вход и результат worker | Уникальный каталог в temp, удаление в `finally` |
 
 Основная и dead-letter queue имеют имена `<RABBITMQ_QUEUE>` и

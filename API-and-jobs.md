@@ -21,7 +21,7 @@
 
 | Поле | Обязательность | Значение |
 | --- | --- | --- |
-| `file` | Да, ровно одно | ISO 2709 или NDJSON-файл |
+| `file` | Да, ровно одно | ISO 2709, Aleph sequential или маркированный NDJSON |
 | `encoding` | Нет | Кодировка MARC-данных, по умолчанию `utf-8` |
 | `direction` | Нет | `iso-to-json` (по умолчанию) или `json-to-iso` |
 
@@ -60,7 +60,8 @@
 
 Потоково отдаёт результат из MinIO с безопасным именем в
 `Content-Disposition`. Для NDJSON используется
-`application/x-ndjson; charset=utf-8`, для ISO — `application/marc`.
+`application/x-ndjson; charset=utf-8`, для ISO — `application/marc`, для
+Aleph `.dat` — `application/octet-stream`.
 Возвращает `409`, пока job не `completed`.
 
 ## Жизненный цикл job
@@ -113,23 +114,29 @@ confirm, consumer использует manual ack.
 | Key | Содержимое |
 | --- | --- |
 | `inputs/<jobId>` | Исходная загрузка обоих направлений |
-| `outputs/<jobId>.json` | Результат ISO → NDJSON |
-| `outputs/<jobId>.mrc` | Результат NDJSON → ISO |
+| `outputs/<jobId>.iso.json` | Результат ISO → NDJSON |
+| `outputs/<jobId>.aleph.json` | Результат Aleph → NDJSON |
+| `outputs/<jobId>.mrc` | Результат `.iso.json` → ISO |
+| `outputs/<jobId>.dat` | Результат `.aleph.json` → Aleph |
 
-Имя скачиваемого файла строится из basename исходного имени, расширение
-заменяется на `.json` или `.mrc`, а CR, LF и кавычки — на `_`.
+Имя скачиваемого файла строится из basename исходного имени. Прямое
+преобразование добавляет `.iso.json` или `.aleph.json`; обратное создаёт
+`.mrc` или `.dat`. CR, LF и кавычки заменяются на `_`.
 
 ## Примеры направлений
 
 ```bash
-# ISO 2709 → NDJSON
+# ISO 2709 или Aleph sequential → маркированный NDJSON
 curl -F file=@records.mrc -F encoding=utf-8 \
   -F direction=iso-to-json http://localhost:3000/jobs
 
-# NDJSON → ISO 2709
-curl -F file=@records.ndjson -F encoding=utf-8 \
+# .iso.json → ISO 2709 (.aleph.json аналогично вернёт .dat)
+curl -F file=@records.iso.json -F encoding=utf-8 \
   -F direction=json-to-iso http://localhost:3000/jobs
 ```
+
+Немаркированное имя JSON отклоняется: worker выбирает обратный контейнер
+только по суффиксу `.iso.json`/`.aleph.json`.
 
 Точный байтовый алгоритм и источник `format` описаны на странице
 [Алгоритм MARC РГБ](RSL-conversion).

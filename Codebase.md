@@ -25,8 +25,14 @@
 ### `marc-json-file-converter.ts`
 
 Публичный API обратного направления — `convertMarcJsonFile(options)`. Он читает
-UTF-8 NDJSON, запускает `MarcJsonToIsoTransform`, атомарно публикует `.mrc` или
-`.iso` и сохраняет существующий результат при ошибке.
+UTF-8 NDJSON, выбирает сериализатор по `.iso.json`/`.aleph.json`, атомарно
+публикует `.mrc` или `.dat` и сохраняет существующий результат при ошибке.
+
+### Aleph sequential
+
+`aleph-sequential-record-splitter.ts` выделяет Z00-записи по байтовым длинам
+полей, `aleph-sequential-parser.ts` переводит их в общую MARC-модель, а
+`marc-aleph-sequential-serializer.ts` строит канонический обратный `.dat`.
 
 ### `marc-record-splitter.ts` и `marc-parser-validator.ts`
 
@@ -41,11 +47,12 @@ Splitter отвечает за границы записей между прои
 и logger передаются через небольшие интерфейсы — это основной seam для
 тестирования. Один входной record даёт одну компактную JSON-строку.
 
-### `marc-json-to-iso-transform.ts` и `marc-iso-serializer.ts`
+### `marc-json-to-iso-transform.ts` и бинарные сериализаторы
 
 Transform разделяет NDJSON по строкам и добавляет номер строки к ошибке.
-Serializer проверяет модель, кодирует значения, восстанавливает `FMT`, строит
-Directory и пересчитывает Leader.
+ISO serializer проверяет модель, восстанавливает `FMT`, строит Directory и
+пересчитывает Leader. Aleph serializer использует `recordId`, формирует
+`LLLLTTTIILvalue`, `$$`-подполя и `^`-пробелы.
 
 ## MARC-домен
 
@@ -70,8 +77,9 @@ Parser проверяет условия, без которых нельзя б�
 
 ```ts
 interface MarcJsonRecord {
+  recordId?: string;
   leader: string;
-  format: "BK" | "CF" | "CR" | "MP" | "MU" | "MX" | "VM" | "<unrecognized>";
+  format: "AN" | "AU" | "BK" | "CF" | "CR" | "MP" | "MU" | "MX" | "SE" | "VM" | "<unrecognized>";
   fields: Array<
     | { code: string; value: string }
     | {

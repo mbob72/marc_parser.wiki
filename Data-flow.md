@@ -7,7 +7,7 @@ sequenceDiagram
     actor User
     participant CLI
     participant Converter as convertMarcFile
-    participant Splitter
+    participant Splitter as ISO/Aleph splitter
     participant Transform as MarcJsonTransform
     participant FS as Файловая система
     User->>CLI: input, output, encoding, --to-json
@@ -19,14 +19,14 @@ sequenceDiagram
         Transform->>Transform: parse → validate → serialize
         Transform->>FS: одна строка NDJSON
     end
-    Converter->>FS: rename temp → result.json / pErrors_result.json
+    Converter->>FS: rename temp → result.iso.json / result.aleph.json
     Converter-->>CLI: статистика и итоговый путь
 ```
 
 CLI разбирает аргументы в [`cli.ts`](https://github.com/mbob72/marc_parser/blob/main/src/cli.ts)
 и вызывает [`convertMarcFile`](https://github.com/mbob72/marc_parser/blob/main/src/marc-file-converter.ts).
-Расширение `.json` добавляется автоматически. Префикс `pErrors_` появляется
-только при ошибках парсинга отдельных записей.
+К имени добавляется `.iso.json` или `.aleph.json`. Префикс `pErrors_`
+появляется только при ошибках парсинга отдельных записей.
 
 ## Разделение входного файла
 
@@ -39,6 +39,11 @@ CLI разбирает аргументы в [`cli.ts`](https://github.com/mbob7
 
 Некорректные пять байтов длины, длина меньше 25 байт, неверный терминатор или
 незавершённый хвост считаются framing-ошибками и останавливают pipeline.
+
+Для Aleph используется `AlephSequentialRecordSplitter`: он проверяет
+`9 цифр + TAB`, затем перемещается по четырёхзначным байтовым длинам полей.
+Перевод строки считается границей только между полями, поэтому перенос внутри
+значения не разрывает запись.
 
 ## Обработка одной записи
 
@@ -63,22 +68,24 @@ sequenceDiagram
     participant CLI
     participant Converter as convertMarcJsonFile
     participant Transform as MarcJsonToIsoTransform
-    participant Serializer as MarcIsoSerializer
+    participant Serializer as ISO/Aleph serializer
     participant FS as Файловая система
-    User->>CLI: input.ndjson, output.mrc, encoding, --to-iso
+    User->>CLI: input.iso.json / input.aleph.json, output, --to-iso
     CLI->>Converter: ConvertMarcJsonFileOptions
     loop Для каждой непустой строки
         Converter->>Transform: UTF-8 NDJSON chunk
         Transform->>Transform: JSON.parse + проверка модели
         Transform->>Serializer: MARC-JSON record
-        Serializer->>Serializer: FMT + поля + Directory + Leader
-        Serializer->>FS: ISO 2709 record
+        Serializer->>Serializer: выбрать контейнер по имени
+        Serializer->>FS: ISO 2709 или Aleph record
     end
-    Converter->>FS: rename temp → result.mrc
+    Converter->>FS: rename temp → result.mrc / result.dat
 ```
 
 Ошибка JSON или модели содержит номер строки и отменяет публикацию всего
-результата. Leader/00–04, Leader/12–16 и Leader/20–23 рассчитываются заново.
+результата. Немаркированный JSON отклоняется. Для ISO Leader/00–04,
+Leader/12–16 и Leader/20–23 рассчитываются заново; для Aleph пересчитываются
+длины полей и используется `recordId`.
 Подробнее: [Алгоритм MARC РГБ](RSL-conversion).
 
 ## Классы ошибок
@@ -112,7 +119,7 @@ sequenceDiagram
     Worker->>DB: status=processing
     Worker->>MinIO: get input
     Worker->>Worker: выбрать converter по job.direction
-    Worker->>MinIO: put outputs/<jobId>.json или .mrc
+    Worker->>MinIO: put .iso.json/.aleph.json/.mrc/.dat
     Worker->>DB: status=completed + summary
     Worker->>MQ: ack
     Client->>API: GET /jobs/<jobId>
@@ -120,7 +127,7 @@ sequenceDiagram
     API-->>Client: status + summary/resultUrl
     Client->>API: GET /jobs/<jobId>/result
     API->>MinIO: get output
-    API-->>Client: NDJSON или ISO stream
+    API-->>Client: NDJSON, ISO или Aleph stream
 ```
 
 При ошибке worker переводит job обратно в `queued`, публикует сообщение с
