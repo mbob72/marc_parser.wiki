@@ -48,6 +48,7 @@ Aleph sequential
 
 - [Основной репозиторий](https://github.com/mbob72/marc_parser)
 - [README](https://github.com/mbob72/marc_parser/blob/main/README.md)
+- [Контракт трансформации MARC](TypeScript-transform-contract) — публичные TypeScript-типы, runtime-ограничения и спецификация двустороннего преобразования.
 - [Запуск в Docker](https://github.com/mbob72/marc_parser/blob/main/docs/Docker.md)
 - [Правила валидации MARC](https://github.com/mbob72/marc_parser/blob/main/docs/%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0%20%D0%B2%D0%B0%D0%BB%D0%B8%D0%B4%D0%B0%D1%86%D0%B8%D0%B8%20MARC%20%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B8.md)
 - [Вычисление поля format](https://github.com/mbob72/marc_parser/blob/main/docs/%D0%92%D1%8B%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%BE%D0%BB%D1%8F%20format.md)
