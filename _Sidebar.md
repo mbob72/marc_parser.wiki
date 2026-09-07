@@ -3,7 +3,7 @@
 - [Главная](Home)
 - [Архитектура](Architecture)
 - [Алгоритм MARC РГБ](RSL-conversion)
-- [TypeScript-контракт](TypeScript-transform-contract)
+- [TypeScript-контракт и Zod](TypeScript-transform-contract)
 - [Сводный анализ ошибок](Error-analysis-summary)
 - [143 ошибки валидации](Validation-errors-real-exports)
 - [Lossless-обработка ошибок](Lossless-error-handling-proposal)
