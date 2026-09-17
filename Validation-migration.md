@@ -2,10 +2,14 @@
 
 ## Статус и границы документа
 
-Документ описывает рабочее дерево на 17 сентября 2026 года относительно коммита
-`29a58579f58011d6a13ec28fc03894d5d5543faa`. Это описание текущей реализации,
-а не утверждение о выпуске новой версии. Изменения исходников на момент подготовки
-не закоммичены. Номера строк ниже относятся к этому рабочему дереву. Ссылки ведут в [снимок исходников](Validation-migration-code-snapshot), где сохранены имена файлов и номера строк: опубликованная ветка приложения пока может содержать прежний код.
+Миграция влита в `main` через [PR #2](https://github.com/mbob72/marc_parser/pull/2).
+Документ описывает состояние кода в коммите
+[`47d517a`](https://github.com/mbob72/marc_parser/commit/47d517aa270e431874abe1524a2ae069b7910d97)
+относительно прежнего коммита `29a58579f58011d6a13ec28fc03894d5d5543faa`.
+Все ссылки на текущую реализацию ведут непосредственно на строки исходников
+этого коммита из `main`. Ссылки закреплены на коммите, чтобы последующие изменения
+ветки не смещали описанные строки. Ссылки на прежнюю реализацию сохранены
+отдельно для сравнения до/после.
 
 **Цель миграции: сохранить существующие требования к данным, разделив реакцию
 на нарушение структуры и на нарушение профиля.** Нельзя незаметно удалить
@@ -45,14 +49,14 @@
 
 | Условие | Где раньше останавливало JSON → MARC | Что осталось структурным | Где собирается ошибка профиля |
 | --- | --- | --- | --- |
-| Тег поля | Регулярка `tagSchema` | Три ASCII-символа; отдельный FMT запрещён | [DR-E2 — src/marc-validator.ts:125](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Контрольный тег `00X` | Регулярка `^00[0-9]$` | Три ASCII-символа и префикс `00` | [DR-E2 — src/marc-validator.ts:125](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Индикатор | Регулярка `^[a-z0-9 #]$` | Обязательная строка из одного ASCII-символа | [IN-G3 — src/marc-validator.ts:175](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Код подполя | Регулярка `^[a-z0-9]$` | Обязательная строка из одного ASCII-символа | [VF-G5 и SF-G4 — src/marc-validator.ts:209](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Наличие подполя | `.min(1)` у массива | `subfields` остаётся массивом объектов | [DF-G3 — src/marc-validator.ts:189](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Leader/18: `c`, `n` | `throw` в ISO-сериализаторе | Leader остаётся строкой из 24 ASCII-символов | [LD-02, позиция 18 — src/marc-validator.ts:102](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Leader/19: `a`, `b`, `c` | `throw` в ISO-сериализаторе | Та же проверка формы Leader | [LD-02, позиция 19 — src/marc-validator.ts:111](Validation-migration-code-snapshot#srcmarc-validatorts) |
-| Известность FMT | `isMarcJsonFormat` в ISO-сериализаторе | `format` остаётся обязательной строкой | [FMT — src/marc-validator.ts:55](Validation-migration-code-snapshot#srcmarc-validatorts); расширение области применения см. раздел 7 |
+| Тег поля | Регулярка `tagSchema` | Три ASCII-символа; отдельный FMT запрещён | [DR-E2 — src/marc-validator.ts:125](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L125) |
+| Контрольный тег `00X` | Регулярка `^00[0-9]$` | Три ASCII-символа и префикс `00` | [DR-E2 — src/marc-validator.ts:125](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L125) |
+| Индикатор | Регулярка `^[a-z0-9 #]$` | Обязательная строка из одного ASCII-символа | [IN-G3 — src/marc-validator.ts:175](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L175) |
+| Код подполя | Регулярка `^[a-z0-9]$` | Обязательная строка из одного ASCII-символа | [VF-G5 и SF-G4 — src/marc-validator.ts:209](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L209) |
+| Наличие подполя | `.min(1)` у массива | `subfields` остаётся массивом объектов | [DF-G3 — src/marc-validator.ts:189](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L189) |
+| Leader/18: `c`, `n` | `throw` в ISO-сериализаторе | Leader остаётся строкой из 24 ASCII-символов | [LD-02, позиция 18 — src/marc-validator.ts:102](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L102) |
+| Leader/19: `a`, `b`, `c` | `throw` в ISO-сериализаторе | Та же проверка формы Leader | [LD-02, позиция 19 — src/marc-validator.ts:111](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L111) |
+| Известность FMT | `isMarcJsonFormat` в ISO-сериализаторе | `format` остаётся обязательной строкой | [FMT — src/marc-validator.ts:55](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L55); расширение области применения см. раздел 7 |
 
 Пара `VF-G5`/`SF-G4` для одного кода подполя сохранена намеренно: два сообщения
 соответствуют прежним двум правилам. Это не две разные повреждённые записи.
@@ -71,13 +75,13 @@
 /^(?:[0-9]{3}|[A-Za-z]{3})$/
 ```
 
-Теперь [структурная часть — src/marc-json-field-schema.ts:4](Validation-migration-code-snapshot#srcmarc-json-field-schemats):
+Теперь [структурная часть — src/marc-json-field-schema.ts:4](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L4):
 
 ```ts
 /^[\x00-\x7f]{3}$/
 ```
 
-Проверка профиля [остаётся в валидаторе — src/marc-validator.ts:41](Validation-migration-code-snapshot#srcmarc-validatorts):
+Проверка профиля [остаётся в валидаторе — src/marc-validator.ts:41](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L41):
 
 ```ts
 /^(?:[0-9]{3}|[A-Z]{3}|[a-z]{3})$/
@@ -94,12 +98,12 @@
 ### 3.2. Контрольные поля
 
 Прежде `^00[0-9]$` объединяла размер, классификацию и допустимость тега.
-Теперь [схема контрольного поля — src/marc-json-field-schema.ts:27](Validation-migration-code-snapshot#srcmarc-json-field-schemats)
+Теперь [схема контрольного поля — src/marc-json-field-schema.ts:27](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L27)
 проверяет `tagSchema` и `code.startsWith("00")`.
 
 `00A` классифицируется как контрольное поле: значение остаётся строковым `value`,
 не превращается в набор индикаторов и подполей. Валидатор выдаёт `DR-E2`.
-[Выбор схемы по тегу — src/marc-json-field-schema.ts:54](Validation-migration-code-snapshot#srcmarc-json-field-schemats) сохранён.
+[Выбор схемы по тегу — src/marc-json-field-schema.ts:54](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L54) сохранён.
 
 ### 3.3. Индикаторы и коды подполей
 
@@ -108,9 +112,9 @@
 | Индикатор | `^[a-z0-9 #]$` | `^[\x00-\x7f]$` | Прежняя регулярка, `IN-G3` |
 | Код подполя | `^[a-z0-9]$` | `^[\x00-\x7f]$` | Прежняя регулярка, `VF-G5`/`SF-G4` |
 
-Ссылки: [индикатор в схеме — src/marc-json-field-schema.ts:7](Validation-migration-code-snapshot#srcmarc-json-field-schemats),
-[код подполя в схеме — src/marc-json-field-schema.ts:40](Validation-migration-code-snapshot#srcmarc-json-field-schemats),
-[алфавиты валидатора — src/marc-validator.ts:42](Validation-migration-code-snapshot#srcmarc-validatorts).
+Ссылки: [индикатор в схеме — src/marc-json-field-schema.ts:7](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L7),
+[код подполя в схеме — src/marc-json-field-schema.ts:40](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L40),
+[алфавиты валидатора — src/marc-validator.ts:42](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L42).
 
 Диапазон `\x00–\x7f` включает управляющие символы. Он не должен быть заменён
 на диапазон печатных `\x20–\x7e`: это снова сделает часть нарушений профиля
@@ -118,19 +122,19 @@
 и даёт `VF-G5`/`SF-G4`.
 
 ASCII здесь остаётся ограничением реализации записи заголовков:
-[код подполя записывается через ASCII — src/marc-iso-serializer.ts:139](Validation-migration-code-snapshot#srcmarc-iso-serializerts),
-[индикаторы — также — src/marc-iso-serializer.ts:151](Validation-migration-code-snapshot#srcmarc-iso-serializerts).
+[код подполя записывается через ASCII — src/marc-iso-serializer.ts:139](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L139),
+[индикаторы — также — src/marc-iso-serializer.ts:151](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L151).
 Не-ASCII код сейчас всё ещё вызывает исключение схемы. Нельзя утверждать,
 что любые Unicode-символы в этих позициях уже превращены в ошибки отчёта.
 
 ### 3.4. Пустой список подполей
 
-В [схеме массива — src/marc-json-field-schema.ts:39](Validation-migration-code-snapshot#srcmarc-json-field-schemats) удалён только `.min(1)`.
+В [схеме массива — src/marc-json-field-schema.ts:39](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L39) удалён только `.min(1)`.
 Проверки типа массива, объектов, строкового кода и строкового значения остались.
-Пустой массив сериализуется, затем [DF-G3 — src/marc-validator.ts:189](Validation-migration-code-snapshot#srcmarc-validatorts)
+Пустой массив сериализуется, затем [DF-G3 — src/marc-validator.ts:189](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L189)
 сообщает отсутствие кода подполя.
 
-Проверка `DF-G2` на количество индикаторов [остаётся общей — src/marc-validator.ts:159](Validation-migration-code-snapshot#srcmarc-validatorts).
+Проверка `DF-G2` на количество индикаторов [остаётся общей — src/marc-validator.ts:159](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-validator.ts#L159).
 В обратном JSON-потоке отсутствующий или многосимвольный индикатор отклоняется
 схемой раньше: обязательные `ind1`/`ind2` задают фиксированный заголовок.
 
@@ -138,28 +142,28 @@ ASCII здесь остаётся ограничением реализации 
 
 Проверки Leader/18 и Leader/19 перешли из `throw` к `errors.push` с `LD-02`.
 Их условия сохранены точно: `['c', 'n']` и `['a', 'b', 'c']`.
-В [ISO-сериализаторе — src/marc-iso-serializer.ts:78](Validation-migration-code-snapshot#srcmarc-iso-serializerts) остались тип, длина
+В [ISO-сериализаторе — src/marc-iso-serializer.ts:78](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L78) остались тип, длина
 и ASCII-представление Leader. Специальное сравнение с `<unrecognized>` удалено:
 эта строка и так не проходит проверку длины 24; отдельный запрет не нужен.
 
-[Проверка FMT в сериализаторе — src/marc-iso-serializer.ts:86](Validation-migration-code-snapshot#srcmarc-iso-serializerts) теперь отвечает
+[Проверка FMT в сериализаторе — src/marc-iso-serializer.ts:86](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L86) теперь отвечает
 только за строковый тип. Проверка известности использует тот же список кодов
 через `isMarcJsonFormat`, но добавляет сообщение, а не исключение.
-[Кодирование FMT — src/marc-iso-serializer.ts:101](Validation-migration-code-snapshot#srcmarc-iso-serializerts) использует кодировку задания:
+[Кодирование FMT — src/marc-iso-serializer.ts:101](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L101) использует кодировку задания:
 прежняя ASCII-запись не сохраняла произвольные нелатинские значения.
 
 Сохранённые причины исключений:
 
-- [Непредставимость значения в кодировке — src/marc-iso-serializer.ts:178](Validation-migration-code-snapshot#srcmarc-iso-serializerts):
+- [Непредставимость значения в кодировке — src/marc-iso-serializer.ts:178](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L178):
   обратное декодирование должно вернуть ту же строку. Иначе iconv мог бы заменить
   символ знаком `?`. Это отдельная ошибка записи без потерь, не правило профиля.
-- [Переполнение числового заголовка — src/marc-iso-serializer.ts:193](Validation-migration-code-snapshot#srcmarc-iso-serializerts):
+- [Переполнение числового заголовка — src/marc-iso-serializer.ts:193](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L193):
   длина поля должна помещаться в четыре цифры, длина записи — в пять.
-- [Смешанные формы JSON-поля — src/marc-json-field-schema.ts:9](Validation-migration-code-snapshot#srcmarc-json-field-schemats):
+- [Смешанные формы JSON-поля — src/marc-json-field-schema.ts:9](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L9):
   контрольное поле не может одновременно содержать индикаторы/подполя;
   поле данных не может иметь верхнеуровневое `value`. Проверяется наличие
   свойства, даже если его значение — `undefined`.
-- [Отдельный FMT в fields — src/marc-json-field-schema.ts:5](Validation-migration-code-snapshot#srcmarc-json-field-schemats): единственный
+- [Отдельный FMT в fields — src/marc-json-field-schema.ts:5](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-field-schema.ts#L5): единственный
   источник формата в JSON — верхнеуровневое `format`.
 
 Общего правила запрета `0x1D`/`0x1E`/`0x1F` в текстовых значениях в исходном
@@ -169,20 +173,20 @@ ASCII здесь остаётся ограничением реализации 
 
 ## 5. Структура контейнера: когда поток прерывается
 
-[Парсер ISO — src/marc-parser.ts:24](Validation-migration-code-snapshot#srcmarc-parserts) проверяет наличие Leader, числовую длину
+[Парсер ISO — src/marc-parser.ts:24](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-parser.ts#L24) проверяет наличие Leader, числовую длину
 записи, совпадение её с буфером и завершающий `0x1D`.
-[Разбор Directory — src/marc-parser.ts:78](Validation-migration-code-snapshot#srcmarc-parserts) проверяет базовый адрес,
+[Разбор Directory — src/marc-parser.ts:78](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-parser.ts#L78) проверяет базовый адрес,
 разделитель Directory и кратность её размера размеру элемента.
-[Разбор полей — src/marc-parser.ts:149](Validation-migration-code-snapshot#srcmarc-parserts) проверяет числовые длины/смещения,
+[Разбор полей — src/marc-parser.ts:149](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-parser.ts#L149) проверяет числовые длины/смещения,
 ненулевую длину, выход за границы и `0x1E` в ожидаемой конечной позиции.
-[Проверка диапазонов — src/marc-parser.ts:186](Validation-migration-code-snapshot#srcmarc-parserts) выявляет пропуски,
+[Проверка диапазонов — src/marc-parser.ts:186](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-parser.ts#L186) выявляет пропуски,
 пересечения и несовпадение общей области полей с размером записи.
 
 Проверяется разделитель в ожидаемой позиции, а не запрещается всякое внутреннее
 вхождение того же байта. Внутренний `0x1E` может оказаться ошибочным кодом подполя,
 не изменяя фактические границы, заданные Directory.
 
-В [прямом transform — src/marc-json-transform.ts:59](Validation-migration-code-snapshot#srcmarc-json-transformts) исключение парсера
+В [прямом transform — src/marc-json-transform.ts:59](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-transform.ts#L59) исключение парсера
 логируется и пробрасывается. Прежняя заглушка для целой записи удалена.
 
 ## 6. Как ошибка доходит до файла отчёта
@@ -195,8 +199,8 @@ ASCII здесь остаётся ограничением реализации 
                             отчёт валидации
 ```
 
-[Вызов валидатора и логгера — src/marc-json-transform.ts:69](Validation-migration-code-snapshot#srcmarc-json-transformts),
-[запись строки отчёта — src/marc-file-converter.ts:66](Validation-migration-code-snapshot#srcmarc-file-converterts).
+[Вызов валидатора и логгера — src/marc-json-transform.ts:69](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-transform.ts#L69),
+[запись строки отчёта — src/marc-file-converter.ts:66](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-file-converter.ts#L66).
 
 Обратный поток:
 
@@ -208,17 +212,17 @@ JSON → структурная схема → serializer ISO/Aleph → parser �
                                                      отчёт + результат
 ```
 
-[Вызов сериализации, парсинга и валидации — src/marc-json-to-iso-transform.ts:85](Validation-migration-code-snapshot#srcmarc-json-to-iso-transformts),
-[подключение выбранного парсера — src/marc-json-file-converter.ts:67](Validation-migration-code-snapshot#srcmarc-json-file-converterts),
-[запись отчёта — src/marc-json-file-converter.ts:57](Validation-migration-code-snapshot#srcmarc-json-file-converterts).
+[Вызов сериализации, парсинга и валидации — src/marc-json-to-iso-transform.ts:85](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-to-iso-transform.ts#L85),
+[подключение выбранного парсера — src/marc-json-file-converter.ts:67](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-file-converter.ts#L67),
+[запись отчёта — src/marc-json-file-converter.ts:57](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-file-converter.ts#L57).
 
 Одна строка NDJSON содержит `recordIndex` (с нуля), `byteOffset` во входном файле
 и массив `errors`. Несколько ошибок записи находятся в одном массиве.
 Данные записываются постепенно, без накопления всего отчёта в памяти.
 При успешном завершении и наличии ошибок временный отчёт получает имя
 `<выходной файл>.validation-errors.ndjson`; без ошибок временный и устаревший
-итоговый отчёты удаляются. См. [прямой конвертер — src/marc-file-converter.ts:103](Validation-migration-code-snapshot#srcmarc-file-converterts)
-и [обратный конвертер — src/marc-json-file-converter.ts:87](Validation-migration-code-snapshot#srcmarc-json-file-converterts).
+итоговый отчёты удаляются. См. [прямой конвертер — src/marc-file-converter.ts:103](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-file-converter.ts#L103)
+и [обратный конвертер — src/marc-json-file-converter.ts:87](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-json-file-converter.ts#L87).
 При структурной ошибке потока временные файлы удаляются, предыдущий результат
 сохраняется. Переименование результата и отчёта — две файловые операции,
 а не общая атомарная транзакция.
@@ -245,14 +249,14 @@ JSON → структурная схема → serializer ISO/Aleph → parser �
    прежняя JSON-схема разрешала его. Подключение валидатора добавляет диагностику
    в обратном потоке, хотя само условие в валидаторе не новое.
 5. **Исходный Leader:** обратный поток проверяет сериализованные байты.
-   [Сериализатор пересчитывает длины и карту Directory — src/marc-iso-serializer.ts:162](Validation-migration-code-snapshot#srcmarc-iso-serializerts),
+   [Сериализатор пересчитывает длины и карту Directory — src/marc-iso-serializer.ts:162](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L162),
    поэтому эти исходные позиции JSON не проверяются как сохранённые значения.
    Это прежнее поведение сборки, а не доказательство валидности исходного Leader.
 6. **Не любое сохранение байтов означает сохранение интерпретации:** существующий
-   [парсер подполей — src/marc-parser.ts:241](Validation-migration-code-snapshot#srcmarc-parserts) трактует `0x1F` как разделитель.
+   [парсер подполей — src/marc-parser.ts:241](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-parser.ts#L241) трактует `0x1F` как разделитель.
    Такой символ внутри значения может изменить разбор. Нельзя обещать полный
    побайтовый/семантический round-trip всех повреждённых записей. Существующая
-   [нормализация индикатора `#` в пробел — src/marc-iso-serializer.ts:156](Validation-migration-code-snapshot#srcmarc-iso-serializerts) тоже осталась.
+   [нормализация индикатора `#` в пробел — src/marc-iso-serializer.ts:156](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/src/marc-iso-serializer.ts#L156) тоже осталась.
 
 Таким образом, проверки алфавитов, Leader/18–19 и наличия подполя сохранены
 в общем валидаторе. Однако полное отсутствие новых проверок во всём изменении
@@ -261,17 +265,17 @@ JSON → структурная схема → serializer ISO/Aleph → parser �
 
 ## 8. Проверка миграции тестами
 
-- [Форма JSON и запрещённые свойства — test/marc-json-field-schema.test.ts:14](Validation-migration-code-snapshot#testmarc-json-field-schematestts):
+- [Форма JSON и запрещённые свойства — test/marc-json-field-schema.test.ts:14](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-json-field-schema.test.ts#L14):
   структурные ошибки по-прежнему приводят к исключению.
-- [Представимые поля с ошибками профиля — test/marc-json-field-schema.test.ts:65](Validation-migration-code-snapshot#testmarc-json-field-schematestts):
+- [Представимые поля с ошибками профиля — test/marc-json-field-schema.test.ts:65](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-json-field-schema.test.ts#L65):
   `00A`, `A1b`, `A` и пустые подполя проходят структурную схему.
-- [Неизвестные значения в обоих направлениях ISO/Aleph — test/marc-json-file-converter.test.ts:110](Validation-migration-code-snapshot#testmarc-json-file-convertertestts):
+- [Неизвестные значения в обоих направлениях ISO/Aleph — test/marc-json-file-converter.test.ts:110](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-json-file-converter.test.ts#L110):
   значения сохраняются, отчёт содержит ожидаемые правила, следующая запись обработана.
-- [Управляющие символы в тегах, индикаторах и кодах — test/marc-json-file-converter.test.ts:168](Validation-migration-code-snapshot#testmarc-json-file-convertertestts):
+- [Управляющие символы в тегах, индикаторах и кодах — test/marc-json-file-converter.test.ts:168](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-json-file-converter.test.ts#L168):
   в том числе `0x1E` как код подполя; ожидаются `DR-E2`, `IN-G3`, `VF-G5`, `SF-G4`.
-- [Структурная ошибка после ошибки валидации — test/marc-json-file-converter.test.ts:153](Validation-migration-code-snapshot#testmarc-json-file-convertertestts):
+- [Структурная ошибка после ошибки валидации — test/marc-json-file-converter.test.ts:153](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-json-file-converter.test.ts#L153):
   исключение и удаление временного отчёта без замены предыдущего результата.
-- [Несоответствие длин и пересечение полей — test/marc-parser.test.ts:158](Validation-migration-code-snapshot#testmarc-parsertestts):
+- [Несоответствие длин и пересечение полей — test/marc-parser.test.ts:158](https://github.com/mbob72/marc_parser/blob/47d517aa270e431874abe1524a2ae069b7910d97/test/marc-parser.test.ts#L158):
   нарушения контейнера не маскируются ошибками профиля.
 
 Последняя проверка реализации: сборка TypeScript и 82 теста прошли.
