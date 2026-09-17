@@ -46,6 +46,8 @@ Aleph sequential
 
 ## Быстрые ссылки
 
+- [Миграция логики валидации полей](Validation-migration) — перенос проверок, изменения регулярок, исключения и отчёты.
+
 - [Основной репозиторий](https://github.com/mbob72/marc_parser)
 - [README](https://github.com/mbob72/marc_parser/blob/main/README.md)
 - [Контракт трансформации MARC и Zod-валидация](TypeScript-transform-contract) — автономные TypeScript-типы и проверка запрещённых свойств при обратном преобразовании.
